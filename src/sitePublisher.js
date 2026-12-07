@@ -125,10 +125,14 @@ export async function renderDocument(content, { fromName, files, pageNames, rend
 /** Mermaid sources → SVG strings, drawn like the Promptuary Markdown preview (light theme, on a white card). */
 export async function renderSiteDiagrams(sources) {
   const { default: mermaid } = await import('mermaid')
-  mermaid.initialize({ startOnLoad: false, securityLevel: 'loose', theme: 'default', fontFamily: "'Inter', system-ui, sans-serif" })
+  mermaid.initialize({ startOnLoad: false, suppressErrorRendering: true, securityLevel: 'loose', theme: 'default', fontFamily: "'Inter', system-ui, sans-serif" })
   const out = []
   for (const [index, source] of sources.entries()) {
-    try { out.push((await mermaid.render(`site-diagram-${Date.now()}-${index}`, source)).svg) } catch { out.push(null) }
+    const id = `site-diagram-${Date.now()}-${index}`
+    try { out.push((await mermaid.render(id, source)).svg) } catch {
+      for (const leftover of [id, `d${id}`, `i${id}`]) document.getElementById(leftover)?.remove()
+      out.push(null)
+    }
   }
   return out
 }

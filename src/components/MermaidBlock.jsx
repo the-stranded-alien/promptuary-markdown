@@ -9,6 +9,11 @@ function getMermaid() {
   return mermaidPromise
 }
 
+// Mermaid renders into temporary nodes on <body>; drop any it leaves behind after a failure.
+function removeMermaidLeftovers(id) {
+  for (const leftover of [id, `d${id}`, `i${id}`]) document.getElementById(leftover)?.remove()
+}
+
 export default function MermaidBlock({ code, dark }) {
   const reactId = useId().replace(/:/g, '')
   const [svg, setSvg] = useState('')
@@ -17,22 +22,25 @@ export default function MermaidBlock({ code, dark }) {
 
   useEffect(() => {
     let cancelled = false
+    const renderId = `mermaid-${reactId}-${Date.now()}`
     const renderDiagram = async () => {
       try {
         const mermaid = await getMermaid()
         mermaid.initialize({
           startOnLoad: false,
+          // Without this, a syntax error leaves Mermaid's "bomb" error diagram on <body>.
+          suppressErrorRendering: true,
           securityLevel: 'loose',
           theme: dark ? 'dark' : 'default',
           fontFamily: "'Inter', system-ui, sans-serif",
         })
-        const renderId = `mermaid-${reactId}-${Date.now()}`
         const { svg: renderedSvg } = await mermaid.render(renderId, code)
         if (!cancelled) {
           setSvg(renderedSvg)
           setError(null)
         }
       } catch (err) {
+        removeMermaidLeftovers(renderId)
         if (!cancelled) {
           setError(err?.message || 'Invalid Mermaid diagram syntax')
         }

@@ -1608,6 +1608,9 @@ button[data-tooltip]:not(:focus-visible)::after {
 ::view-transition-old(root),
 ::view-transition-new(root) { animation-duration: .32s; animation-timing-function: cubic-bezier(.4, 0, .2, 1); }
 .mode-content-region { view-transition-name: mode-content; }
+/* While presenting, the preview behind the slides must not be lifted into its own
+   transition layer, or a theme switch flashes it above the slides. */
+body:has(.presentation) .mode-content-region { view-transition-name: none; }
 ::view-transition-old(mode-content) { animation: mode-content-out .18s ease both; }
 ::view-transition-new(mode-content) { animation: mode-content-in .28s cubic-bezier(.2,.7,.25,1) both; }
 @keyframes mode-content-out { to { opacity: 0; transform: translateX(-5px); } }

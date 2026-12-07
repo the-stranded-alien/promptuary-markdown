@@ -506,17 +506,19 @@ export async function renderMermaidSvgs(sources) {
   try {
     const { default: mermaid } = await import('mermaid')
     mermaid.initialize({
-      startOnLoad: false, theme: 'default', securityLevel: 'strict',
+      startOnLoad: false, suppressErrorRendering: true, theme: 'default', securityLevel: 'strict',
       // Exported SVG renderers ignore <foreignObject>, so labels must be plain SVG text.
       htmlLabels: false, flowchart: { htmlLabels: false }, class: { htmlLabels: false }, state: { htmlLabels: false },
       themeVariables: { fontFamily: 'Helvetica, Arial, sans-serif' },
     })
     let n = 0
     for (const source of sources) {
+      const id = `export-mermaid-${Date.now()}-${n++}`
       try {
-        const { svg } = await mermaid.render(`export-mermaid-${Date.now()}-${n++}`, source)
+        const { svg } = await mermaid.render(id, source)
         results.push(/<foreignObject/i.test(svg) ? null : withNumericSize(inlineSvgStyles(svg)))
       } catch {
+        for (const leftover of [id, `d${id}`, `i${id}`]) document.getElementById(leftover)?.remove()
         results.push(null)
       }
     }
