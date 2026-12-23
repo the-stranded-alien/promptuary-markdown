@@ -5,9 +5,14 @@
  * fine; skip small fixes), newest first, keeping every version. `show` (optional) is a command-palette
  * id for the “Show me” button in the What's new card. See Guidelines.md.
  */
-export const APP_VERSION = '4.7'
+export const APP_VERSION = '4.8'
 
 export const RELEASES = [
+  {
+    version: '4.8',
+    date: '2026-12-23',
+    notes: ['A link to Markdown now shows a picture when you share it.'],
+  },
   {
     version: '4.7',
     date: '2026-12-23',
