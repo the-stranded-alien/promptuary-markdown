@@ -1,7 +1,7 @@
 // Helpers for the standalone HTML export: embed the reading font as data URLs
 // so the file renders the same offline, plus shared print-ready CSS.
 
-const readAsDataUrl = blob => new Promise((resolve, reject) => {
+export const readAsDataUrl = blob => new Promise((resolve, reject) => {
   const reader = new FileReader()
   reader.onload = () => resolve(reader.result)
   reader.onerror = () => reject(reader.error)
@@ -13,7 +13,7 @@ function withTimeout(promise, ms) {
 }
 
 /** Self-hosted @font-face rules (src/fonts.js) for one family, read from the page's own stylesheets. */
-function fontFaceRules(family) {
+export function fontFaceRules(family) {
   const rules = []
   const visit = list => {
     for (const rule of Array.from(list || [])) {

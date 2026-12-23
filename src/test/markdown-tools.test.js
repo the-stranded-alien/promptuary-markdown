@@ -314,6 +314,16 @@ describe('site publisher', () => {
     expect(p.indexOf('Welcome</a>')).toBeLessThan(p.indexOf('<summary>notes'))
     expect(await zip.file('index.html').async('string')).toContain('url=Home.html')
   })
+
+  it('carries its maths styles along and links to no other server', async () => {
+    const files = [{ id: 'm', name: 'Maths.md', content: '---\nstyle: classic\n---\n# Maths\n\n$x^2$\n' }]
+    const zip = await JSZip.loadAsync(await (await publishSite(files, { title: 'Docs' })).blob.arrayBuffer())
+    const page = await zip.file('Maths.html').async('string')
+    expect(page).toContain('href="assets/katex.css"')
+    expect(page).not.toMatch(/<(link|script|img)[^>]+(href|src)="https?:/)
+    const css = await zip.file('assets/katex.css').async('string')
+    expect(css).not.toMatch(/https?:|\.ttf|\.woff\)/)
+  })
 })
 
 describe('on-device writing review', () => {

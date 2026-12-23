@@ -1,4 +1,4 @@
-import { createContext, createElement, useContext, useState, useCallback, useRef, useEffect, useMemo, useLayoutEffect } from 'react'
+import { createContext, createElement, useContext, useState, useCallback, useRef, useEffect, useMemo, useLayoutEffect, useSyncExternalStore } from 'react'
 import { createPortal, flushSync } from 'react-dom'
 import ReactMarkdown, { defaultUrlTransform } from 'react-markdown'
 import { Prism as SyntaxHighlighter } from 'react-syntax-highlighter'
@@ -748,7 +748,19 @@ function ThemeIcon({ id, size = 14 }) {
 const fontOptions = () => DOC_FONTS.map((font, index) => ({ value: index, label: font.label, icon: <span className="picker-font-sample" style={{ fontFamily: font.family }}>Aa</span> }))
 
 // ── Header "View" menu: secondary display options in one place ─
-function HeaderViewMenu({ items, extra }) {
+// On narrow screens it also holds what the header has no room for (full screen, sync, Settings, Help).
+const NARROW_HEADER = '(max-width: 760px)'
+const subscribeNarrow = onChange => {
+  const query = window.matchMedia?.(NARROW_HEADER)
+  query?.addEventListener?.('change', onChange)
+  return () => query?.removeEventListener?.('change', onChange)
+}
+const isNarrowHeader = () => window.matchMedia?.(NARROW_HEADER)?.matches === true
+
+function HeaderViewMenu({ items: viewItems, narrowItems = [], extra }) {
+  const narrow = useSyncExternalStore(subscribeNarrow, isNarrowHeader, () => false)
+  const items = narrow ? [...narrowItems, ...viewItems] : viewItems
+  const label = narrow ? 'More' : 'View options'
   const [position, setPosition] = useState(null)
   const buttonRef = useRef(null)
   const menuRef = useRef(null)
@@ -779,21 +791,21 @@ function HeaderViewMenu({ items, extra }) {
         ref={buttonRef}
         type="button"
         className={`btn-icon${active ? ' is-active' : ''}`}
-        data-tooltip="View options"
-        aria-label="View options"
+        data-tooltip={label}
+        aria-label={label}
         aria-haspopup="menu"
         aria-expanded={Boolean(position)}
         onClick={event => {
           const rect = event.currentTarget.getBoundingClientRect()
-          const width = 340
+          const width = Math.min(340, window.innerWidth - 16)
           setPosition(current => (current ? null : { top: rect.bottom + 8, left: Math.max(8, Math.min(rect.right - width, window.innerWidth - width - 8)), width }))
         }}
       >
-        <Display size={15} />
+        {narrow ? <MoreHorizontal size={15} /> : <Display size={15} />}
       </button>
       {position && createPortal(
-        <div ref={menuRef} className="view-menu anim-pop-in no-print" role="menu" aria-label="View options" style={{ top: position.top, left: position.left, width: position.width }}>
-          <div className="view-menu-title" aria-hidden="true">View options</div>
+        <div ref={menuRef} className="view-menu anim-pop-in no-print" role="menu" aria-label={label} style={{ top: position.top, left: position.left, width: position.width }}>
+          <div className="view-menu-title" aria-hidden="true">{label}</div>
           {items.map(item => (
             <button key={item.id} type="button" role={item.checked === undefined ? 'menuitem' : 'menuitemcheckbox'} data-id={item.id}
               aria-checked={item.checked === undefined ? undefined : item.checked}
@@ -6666,7 +6678,9 @@ export default function App() {
     await Promise.all([...clone.querySelectorAll('img[src^="blob:"]')].map(async img => {
       try { img.src = await blobToDataUrl(await (await fetch(img.src)).blob()) } catch { /* leave it */ }
     }))
-    const fontCss = await embeddedFontCss(proseFont)
+    const styleFonts = activeDocStyle === 'promptuary' ? [] : DOC_STYLES.filter(style => style.id === activeDocStyle).flatMap(style => [style.font, style.headingFont])
+    const fontCss = (await Promise.all([...new Set([proseFont, ...styleFonts])].map(embeddedFontCss))).join('\n')
+    const mathCss = clone.querySelector('.katex') ? await import('./exportAssets').then(module => module.katexInlineCss()) : ''
 
     const html = `<!doctype html>
 <html lang="en"${isDark ? ' class="dark"' : ''}>
@@ -6674,8 +6688,8 @@ export default function App() {
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>${docTitle.replace(/</g, '&lt;')}</title>
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.21/dist/katex.min.css" />
 <style>
+${mathCss}
   :root { color-scheme: ${isDark ? 'dark' : 'light'}; }
   body { margin: 0; padding: 36px 20px; font-family: ${proseFont}; background: ${isDark ? '#0E0C1A' : isSepia ? '#e7e3dc' : '#F4F3FA'}; color: ${isDark ? '#CAC6E6' : isSepia ? '#514d46' : '#35315A'}; line-height: 1.8; }
   .page { max-width: 780px; margin: 0 auto; padding: 44px 48px; border-radius: 14px; background: ${isDark ? '#16142A' : isSepia ? '#faf8f3' : '#FFFFFF'}; border: 1px solid ${isDark ? '#2B2748' : isSepia ? '#d8d2c8' : '#E3E1F0'}; box-shadow: 0 14px 36px rgba(0,0,0,0.12); }
@@ -6901,7 +6915,7 @@ ${fontCss}
     <IconStyleContext.Provider value={smallIconStyle}>
     <LiteContext.Provider value={appSettings.lite}>
     <CodeThemeContext.Provider value={highContrast ? null : theme}>
-    <div className="wco-titlebar no-print" aria-hidden="true"><span>Promptuary Markdown</span></div>
+    <div className="wco-titlebar no-print" aria-hidden="true"><span>Markdown</span></div>
     <div
       ref={appRef}
       className="h-screen flex flex-col app-shell overflow-hidden anim-fade-in"
@@ -6931,9 +6945,9 @@ ${fontCss}
         <div className="px-4 sm:px-5 h-14 grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-4">
           {/* Logo */}
           <div className="flex items-center shrink-0">
-            {/* Promptuary lock-up: the cube mark is never recoloured. */}
+            {/* Lock-up: Markdown’s own logo, never recoloured. */}
             <div className="brand-lockup" role="img" aria-label="Promptuary Markdown">
-              <img src="/promptuary-mark.svg" width="26" height="26" alt="" aria-hidden="true" />
+              <img src="/favicon.svg" width="28" height="28" alt="" aria-hidden="true" />
               <span aria-hidden="true"><span className="brand-name">Promptuary </span><span className="brand-product">Markdown</span></span>
             </div>
           </div>
@@ -6966,10 +6980,15 @@ ${fontCss}
               onSaveInPlace={handleSaveInPlace}
             />
             <button onClick={toggleFullscreen} data-tooltip={isFullscreen ? 'Exit fullscreen' : 'Enter fullscreen'} aria-label={isFullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}
-              className="btn-icon hidden sm:flex">
+              className="btn-icon header-wide">
               {isFullscreen ? <Minimize2 size={15} /> : <Maximize2 size={15} />}
             </button>
             <HeaderViewMenu
+              narrowItems={[
+                { id: 'settings', label: 'Settings', icon: Settings, run: () => setSettingsOpen('workspace') },
+                { id: 'help', label: 'Help', icon: CircleHelp, run: () => setHelpOpen(true) },
+                { id: 'fullscreen', label: isFullscreen ? 'Exit full screen' : 'Full screen', icon: isFullscreen ? Minimize2 : Maximize2, run: toggleFullscreen },
+              ]}
               items={[
                 { id: 'awake', label: 'Keep screen awake while reading', icon: keepAwake ? MonitorUp : MonitorDown, run: () => setKeepAwake(value => !value), checked: keepAwake },
                 { id: 'contrast', label: 'High contrast', icon: Contrast, run: toggleHighContrast, checked: highContrast },
@@ -7006,16 +7025,16 @@ ${fontCss}
                     error: `Sync error: ${syncFolder.error || 'could not sync'}`,
                   }[state]
               return (
-                <button type="button" onClick={() => setSettingsOpen('workspace')} className={`btn-icon sync-status is-${state}`} data-tooltip={label} aria-label={label}>
+                <button type="button" onClick={() => setSettingsOpen('workspace')} className={`btn-icon header-wide sync-status is-${state}`} data-tooltip={label} aria-label={label}>
                   <FolderSync size={15} />
                   <span className="sync-status-dot" aria-hidden="true" />
                 </button>
               )
             })()}
-            <button type="button" onClick={() => setSettingsOpen('workspace')} className="btn-icon" data-tooltip="Settings" aria-label="Settings">
+            <button type="button" onClick={() => setSettingsOpen('workspace')} className="btn-icon header-wide" data-tooltip="Settings" aria-label="Settings">
               <Settings size={15} />
             </button>
-            <button type="button" onClick={() => setHelpOpen(true)} className="btn-icon tooltip-end" data-tooltip="How to use Promptuary Markdown" aria-label="Help: how to use Promptuary Markdown" data-tour="help">
+            <button type="button" onClick={() => setHelpOpen(true)} className="btn-icon tooltip-end header-wide" data-tooltip="How to use Promptuary Markdown" aria-label="Help: how to use Promptuary Markdown" data-tour="help">
               <CircleHelp size={15} />
             </button>
           </div>

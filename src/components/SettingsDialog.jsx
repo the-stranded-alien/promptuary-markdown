@@ -321,7 +321,7 @@ export default function SettingsDialog({
             )}
             {section === 'about' && (
               <div className="settings-about">
-                <div className="settings-about-logo"><img src="/promptuary-mark.svg" width="44" height="44" alt="" aria-hidden="true" /></div>
+                <div className="settings-about-logo"><img src="/favicon.svg" width="44" height="44" alt="" aria-hidden="true" /></div>
                 <h3>Promptuary Markdown <span className="settings-about-version">Version {APP_VERSION}</span></h3>
                 <p>
                   Promptuary Markdown is a fast, private Markdown reader and editor that runs entirely in your browser.
@@ -330,6 +330,7 @@ export default function SettingsDialog({
                 </p>
                 <p>Made with ♥ by <strong>Sahil Gupta</strong>.</p>
                 <a className="pdf-dialog-primary settings-about-link" href={REPO_URL} target="_blank" rel="noopener noreferrer">View on GitHub</a>
+                <a className="reader-chip settings-about-link" href="https://promptuary.in" target="_blank" rel="noopener noreferrer">More Promptuary apps<span className="sr-only"> (opens in a new tab)</span></a>
               </div>
             )}
           </div>

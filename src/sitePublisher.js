@@ -9,14 +9,13 @@ import remarkRehype from 'remark-rehype'
 import rehypeKatex from 'rehype-katex'
 import rehypeStringify from 'rehype-stringify'
 import { refractor } from 'refractor'
-import katex from 'katex'
 import { parseFrontmatter } from './templates'
 import { wikiLinksToMarkdown } from './wikiLinks'
 import { resolveFileLink, relativeFileLink } from './fileUtils'
 import { headingSlug } from './headingSections'
 import { CALLOUT_TYPES, rehypeCallouts } from './rehypeCallouts'
 import { resolveImagePath } from './attachments'
-import { docStyleCss, documentStyleId } from './docStyles'
+import { DOC_STYLES, docStyleCss, documentStyleId } from './docStyles'
 
 const ROOT_TOKEN = '__READme_ROOT__/'
 
@@ -169,8 +168,7 @@ function pageHtml({ site, page, pages, index, search }) {
 <title>${escapeHtml(page.title)} · ${escapeHtml(site.title)}</title>
 <meta name="generator" content="Promptuary Markdown">
 <link rel="stylesheet" href="${prefix}assets/site.css">
-${page.math ? `<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@${katex.version}/dist/katex.min.css">` : ''}
-${page.style && page.style !== 'promptuary' ? '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600;700&family=Inter:wght@400;600;800&family=Lora:ital,wght@0,400;0,600;1,400&family=Source+Serif+4:ital,wght@0,400;0,600;1,400&display=swap">' : ''}
+${page.math ? `<link rel="stylesheet" href="${prefix}assets/katex.css">` : ''}
 <script>try{var t=localStorage.getItem('site-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
 </head>
 <body>
@@ -282,7 +280,17 @@ export async function publishSite(files, options = {}) {
   if (!pages.some(page => page.path === 'index.html')) {
     zip.file('index.html', `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${escapeHtml(site.title)}</title><meta http-equiv="refresh" content="0; url=${encodeURI(home.path)}"><link rel="canonical" href="${encodeURI(home.path)}"></head><body><p><a href="${encodeURI(home.path)}">${escapeHtml(home.title)}</a></p></body></html>\n`)
   }
-  zip.file('assets/site.css', siteCss(options.accent || '#6d28d9') + (pages.some(page => page.style !== 'promptuary') ? `\n/* Document styles */\n${docStyleCss(id => `.doc[data-doc-style="${id}"]`)}\n` : ''))
+  // Fonts and maths styles travel with the site: it asks no other server for anything.
+  const { katexAssets, familyFonts } = await import('./exportAssets.js')
+  if (pages.some(page => page.math)) {
+    const math = await katexAssets()
+    zip.file('assets/katex.css', math.css)
+    for (const [name, font] of math.files) zip.file(`assets/fonts/${name}`, font)
+  }
+  const usedStyles = DOC_STYLES.filter(style => style.id !== 'promptuary' && pages.some(page => page.style === style.id))
+  const fonts = await familyFonts(usedStyles.flatMap(style => [style.font, style.headingFont]))
+  for (const [name, font] of fonts.files) zip.file(`assets/fonts/${name}`, font)
+  zip.file('assets/site.css', (fonts.css ? `${fonts.css}\n` : '') + siteCss(options.accent || '#6d28d9') + (pages.some(page => page.style !== 'promptuary') ? `\n/* Document styles */\n${docStyleCss(id => `.doc[data-doc-style="${id}"]`)}\n` : ''))
   if (search) {
     zip.file('assets/search-index.js', `window.SITE_INDEX=${JSON.stringify(pages.map(page => ({ title: page.title, path: page.path, text: page.text.slice(0, 20000) })))};`)
     zip.file('assets/search.js', SEARCH_JS)

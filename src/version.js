@@ -5,9 +5,19 @@
  * fine; skip small fixes), newest first, keeping every version. `show` (optional) is a command-palette
  * id for the “Show me” button in the What's new card. See Guidelines.md.
  */
-export const APP_VERSION = '4.6'
+export const APP_VERSION = '4.7'
 
 export const RELEASES = [
+  {
+    version: '4.7',
+    date: '2026-12-23',
+    notes: [
+      'Markdown has its own logo and app icon, and the browser tab says just “Markdown”.',
+      'Exported websites and HTML files carry their own fonts and maths styles, so they look right offline and ask no other server for anything.',
+      'The “updated, please reload” message no longer appears when you’re only offline.',
+      'On a phone, Settings, Help and full screen are in the More menu at the top. They used to be off the edge of the screen.',
+    ],
+  },
   {
     version: '4.6',
     date: '2026-12-05',

@@ -1,29 +1,16 @@
-import { spawn } from 'node:child_process'
-import { once } from 'node:events'
-import { setTimeout as delay } from 'node:timers/promises'
 import { chromium } from 'playwright-core'
 
-const chromePath = process.env.CHROME_PATH || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
-const build = spawn('npm', ['run', 'build'], { stdio: 'inherit' })
-const [buildCode] = await once(build, 'exit')
-if (buildCode !== 0) throw new Error(`Production build failed with exit code ${buildCode}.`)
-const server = spawn('npm', ['run', 'preview', '--', '--host', '127.0.0.1', '--port', '4178', '--strictPort'], { stdio: 'ignore' })
+// `npm run test:browser` serves the build and runs this.
+const chrome = process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : { channel: 'chrome' }
 let browser
 try {
-  let ready = false
-  for (let i = 0; i < 80; i += 1) {
-    try { ready = (await fetch('http://127.0.0.1:4178')).ok } catch { /* server is starting */ }
-    if (ready) break
-    await delay(250)
-  }
-  if (!ready) throw new Error('Vite did not start on port 4178.')
-  browser = await chromium.launch({ headless: true, executablePath: chromePath, args: ['--no-sandbox'] })
+  browser = await chromium.launch({ headless: true, ...chrome, args: ['--no-sandbox'] })
   const page = await browser.newPage({ viewport: { width: 1280, height: 900 } })
   const pageErrors = []
   page.on('pageerror', error => pageErrors.push(error.message))
   page.on('console', message => { if (message.type() === 'error') pageErrors.push(message.text()) })
   await page.addInitScript(() => localStorage.setItem('markdown-presentation-settings', JSON.stringify({ splitMode: 'smart' })))
-  await page.goto('http://127.0.0.1:4178', { waitUntil: 'domcontentloaded' })
+  await page.goto(process.env.BASE_URL || 'http://127.0.0.1:4178', { waitUntil: 'domcontentloaded' })
   await page.getByRole('button', { name: 'Open command palette' }).waitFor()
   await page.getByRole('button', { name: 'Open command palette' }).click()
   const palette = page.getByPlaceholder('Jump to file, heading, template, or command…')
@@ -227,5 +214,4 @@ try {
   console.log('Chrome production smoke checks passed: app load, saved search, configured home Present launch, combined custom split controls in Settings and presentation, shared dropdowns, round Tasks hover and clamped tooltip, Files alignment, recovery dialog, Files drag reorder, mobile menu and Library.')
 } finally {
   await browser?.close()
-  server.kill('SIGTERM')
 }

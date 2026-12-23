@@ -58,12 +58,15 @@ body { margin: 0; font-family: var(--font-sans); }
 .dark {
   --accent:        var(--pr-violet-ink);
   --on-accent:     #13111F;
-  /* 12% (not the brand's 16%) keeps accent text on tinted chips at ≥ 4.5:1 with the lighter accent. */
-  --accent-soft:   color-mix(in srgb, var(--accent) 12%, transparent);
+  /* 9% (not the brand's 16%) keeps accent text on tinted chips at ≥ 4.5:1 with the lighter accent. */
+  --accent-soft:   color-mix(in srgb, var(--accent) 9%, transparent);
   --surface-highlight: rgba(255,255,255,0.04);
   --code-ln-color:      #4A4570;
   --copy-bg:            rgba(255,255,255,0.07);
 }
+
+/* Themes with their own accent: accent-coloured text follows it, not the brand's violet. */
+html[data-facet]:is(.theme-sepia, .theme-neon, .theme-ocean, .theme-forest, .theme-sun, .theme-monokai, .theme-nord, .theme-solarized, .theme-marble) { --accent-ink: var(--accent); }
 
 .theme-sepia {
   --bg-app:        #e7dcc8;
@@ -730,6 +733,9 @@ button.file-tab-count:hover, button.file-tab-count[aria-expanded="true"] { backg
 .brand-lockup img { flex: none; display: block; }
 .brand-lockup .brand-product { font-weight: 500; color: var(--text-3); letter-spacing: -.02em; }
 @media (max-width: 720px) { .brand-lockup .brand-name { display: none; } }
+@media (max-width: 380px) { .brand-lockup .brand-product { display: none; } }
+/* No room in a narrow header: these are in its More menu instead (HeaderViewMenu). */
+@media (max-width: 760px) { .btn-icon.header-wide { display: none; } }
 
 /* ── TOC sidebar ──────────────────────────────────────────── */
 .toc-item {

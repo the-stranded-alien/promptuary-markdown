@@ -1,4 +1,4 @@
-/* Copied from the Promptuary root brand/tokens/promptuary.css on 2026-12-05. Re-copy deliberately when the brand changes. */
+/* Copied from the Promptuary root brand/tokens/promptuary.css on 2026-12-23. Re-copy deliberately when the brand changes. */
 /* ==========================================================================
    Promptuary design tokens: the one source of colour, type, radius, shadow
    and motion for every Promptuary app.
@@ -286,10 +286,13 @@
 .ip [fill="#0a0b01"]   { fill: var(--ip-stroke); }
 .ip-two-tone [fill="#0a0b02"] { fill: var(--ip-tone); fill-opacity: var(--ip-tone-opacity); }
 .ip-two-tone [stroke="#0a0b03"] { stroke: var(--ip-stroke); }
+.ip-two-tone [fill="#0a0b03"]   { fill: var(--ip-stroke); }
 .ip-filled [fill="#0a0b01"] { fill: var(--ip-body, var(--ip-stroke)); }
 .ip-filled [fill="#FFF" i]  { fill: var(--ip-on-fill); }
 .ip-multi-color [stroke="#0a0b01"] { stroke: var(--ip-mc-stroke); }
 .ip-multi-color [fill="#0a0b02"]   { fill: var(--ip-mc-fill); }
 .ip-multi-color [stroke="#0a0b03"] { stroke: var(--ip-mc-inner-stroke); }
+.ip-multi-color [fill="#0a0b03"]   { fill: var(--ip-mc-inner-stroke); }   /* some icons fill small dots with slot 3 */
 .ip-multi-color [fill="#0a0b04"]   { fill: var(--ip-mc-inner-fill); }
+.ip-multi-color [stroke="#0a0b04"] { stroke: var(--ip-mc-inner-fill); }
 .i-icon.ip { display: inline-flex; flex: none !important; padding: 0 !important; background: none !important; border: 0 !important; min-width: 0 !important; line-height: 0; }

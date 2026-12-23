@@ -45,7 +45,7 @@ Project architecture and the release checklist are summarized in [ARCHITECTURE.m
 | CSS | Tailwind v4 (`@import "tailwindcss"`, `@tailwindcss/typography`) plus a token-based custom stylesheet |
 | Icons | `@icon-park/react` (Apache-2.0), wrapped. See [§5](#5-icons) |
 | Unit tests | Vitest + jsdom + Testing Library (`@testing-library/react`, `jest-dom`) |
-| Browser tests | Playwright scripts driving **real Chrome** (`playwright-core` with `executablePath` set to the installed Chrome), plus `axe-core` |
+| Browser tests | Playwright scripts driving **real Chrome** (`playwright-core` with `channel: 'chrome'`), plus `axe-core` |
 | Lint | ESLint 9 flat config with `react-hooks` (v7, which includes `set-state-in-effect`) and `react-refresh` |
 | Deploy | GitHub Pages via a GitHub Actions workflow on push to `main`, with a custom domain through `public/CNAME` |
 | Heavy libraries | Code-split and lazy-loaded (Mermaid, CodeMirror, KaTeX/MathJax, pdfmake, docx, JSZip). Export-only libraries are **not** precached by the service worker |
@@ -514,7 +514,7 @@ Target: **zero axe violations** in every view, in every theme, with and without 
 
 ### Real-browser checks (Playwright + real Chrome, headless)
 
-Keep reusable browser checks in `scripts/` and run `npm run test:browser` against real Chrome. The smoke script builds the production bundle, serves that bundle with Vite preview, and covers app boot, saved searches, configured home Present launch, combined Custom split settings in Settings and the presentation toolbar, shared dropdowns, Tasks hover shape and tooltip bounds, Files header alignment, recovery, Files reordering, mobile edge menus and Library overflow. Expand it alongside the product's functional surface; keep the broader manual checklist below:
+Keep reusable browser checks in `scripts/` and run `npm run test:browser` against real Chrome. It builds, serves that build, and runs four groups side by side (`scripts/browser.mjs`): axe in every theme with and without high contrast, the dialogs, exports and offline (`browser-checks.mjs`), and a walkthrough. CI runs the same before every deploy. The walkthrough covers app boot, saved searches, configured home Present launch, combined Custom split settings in Settings and the presentation toolbar, shared dropdowns, Tasks hover shape and tooltip bounds, Files header alignment, recovery, Files reordering, mobile edge menus and Library overflow. Expand it alongside the product's functional surface; keep the broader manual checklist below:
 
 1. **Visual / accessibility sweep:**
    - every view in Light and Dark, with no console errors, no icon problems and no horizontal scroll, plus a full axe run;

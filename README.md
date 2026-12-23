@@ -4,7 +4,7 @@ Promptuary Markdown is a private, browser-based Markdown editor and reader. Open
 
 ## Run locally
 
-Requirements: Node.js 22.12+ and npm.
+Requirements: Node.js 24 and npm.
 
 ```sh
 npm install
@@ -27,10 +27,8 @@ Current Chrome and other Chromium browsers are the reference environment. Firefo
 ## Checks
 
 ```sh
-npm test
-npm run lint
-npm run build
-npm run test:browser # real Chrome smoke checks (Chrome must be installed)
+npm run check        # lint and unit tests
+npm run test:browser # builds, then checks in real Chrome: a walkthrough, axe in every theme, dialogs, exports, offline
 ```
 
 See [Guidelines.md](Guidelines.md) for architecture, interaction standards, testing, and release steps. The in-app Help describes user-facing features.

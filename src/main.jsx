@@ -16,7 +16,9 @@ const announceUpdate = reason => window.dispatchEvent(new CustomEvent('markdown:
 
 // Lazily loaded code (exports, diagrams…) failed to load — usually because Promptuary Markdown was updated
 // since this tab opened. Vite fires this before the import's own error handling runs.
-window.addEventListener('vite:preloadError', () => announceUpdate('stale-file'))
+// Offline, or an error inside a file that did load, isn't an update.
+const isMissingCode = error => error instanceof Error && /dynamically imported module|Importing a module script failed|Unable to preload CSS/i.test(error.message)
+window.addEventListener('vite:preloadError', event => { if (navigator.onLine && isMissingCode(event.payload)) announceUpdate('stale-file') })
 
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {
   window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').then(registration => {
